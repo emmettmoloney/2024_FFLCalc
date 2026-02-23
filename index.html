@@ -1,0 +1,1057 @@
+<!-- Generated from FFL.CO.v8 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- PWA Support -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#EA9B56">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FFL Calc">
+
+<title>FFL CO Medication Calculator</title>
+
+<style>
+
+/* 
+======================================================
+				GLOBAL PAGE STYLING
+------------------------------------------------------
+		- Controls page layout/coloring
+====================================================== 
+*/
+
+body {
+  font-family: Arial, sans-serif;
+  margin: 15px;
+  background: #f3f5fa;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+/* Warning box styling */
+.warning-box {
+  background: #ffe6e6;
+  border: 1px solid red;
+  padding: 12px;
+  text-align: center;
+  font-size: 18px;
+  border-radius: 5px;
+  margin-bottom: 20px;
+}
+
+/* Profile buttons */
+.start-button {
+  font-size: 20px;
+  font-weight: bold;
+  padding: 12px 24px;
+  margin: 10px;
+  background-color: #EA9B56;
+  color: black;
+  border-radius: 8px;
+  cursor: pointer;
+  border: none;
+}
+
+.start-button:hover {
+  background-color: #000080;
+  color: #EA9B56;
+}
+
+/* Hide calculator until profile selected */
+.page-section {
+  display: none;
+}
+
+/* Section titles */
+.section-title {
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+/* Section Subtitles */
+.section-subtitle {
+  font-size: 15px;
+  font-weight: bold;
+  text-align: center;
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+/* Weight input block */
+.patient-weight {
+  background-color: #EA9B56;
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+  padding: 20px;
+  border-radius: 5px;
+  margin-bottom: 15px;
+}
+
+input {
+  width: 200px;
+  height: 40px;
+  margin-top: 10px;
+  font-size: 24px;
+  text-align: center;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  background: white;
+}
+
+table, th, td {
+  border: 1px solid black;
+  padding: 6px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.empty-cell {
+  border: none;
+}
+
+th {
+  background: #f2f2f2;
+}
+
+/* Section color coding */
+.supportive-agents { background: #d1e7dd; padding: 15px; border-radius: 6px; margin-top: 15px; }
+.induction-agents { background: #c9daf8; padding: 15px; border-radius: 6px; margin-top: 15px; }
+.paralytic-agents { background: #d9d2e9; padding: 15px; border-radius: 6px; margin-top: 15px; }
+.pain-control { background: #dfbbb9; padding: 15px; border-radius: 6px; margin-top: 15px; }
+.sedation { background: #d7e4c1; padding: 15px; border-radius: 6px; margin-top: 15px; }
+.mechvent { background: #c9d7ef; padding: 15px; border-radius: 6px; margin-top: 15px; }
+
+/* Infusion verification add-on */
+.verify-row td {
+  background: #f0f4ff;
+  font-style: italic;
+  font-size: 13px;
+  padding: 2px 6px; 
+}
+
+.verify-input {
+  width: 100px;
+  height: 22px;
+  font-size: 14px;
+  text-align: center;
+  margin-top: 0px;
+}
+
+/* Hides Spinner UI in patient weight entry box */
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- 
+======================================================
+				START PAGE
+------------------------------------------------------
+		- User selects patient profile
+		- Shows warning disclaimer
+====================================================== 
+-->
+
+<div id="start-page">
+  <h2 style="text-align: center;">FFL CO Medication Calculator</h2>
+
+  <div class="warning-box">
+    ⚠️<br> 
+		This calculator is a clinical adjunct and must not replace independent medication verification or clinical judgement.<br>
+		⚠️
+  </div>
+
+  <div style="text-align: center;">
+    <button class="start-button profile-select" data-profile="adult">Adult</button>
+    <button class="start-button profile-select" data-profile="geriatric">Geriatric</button>
+    <button class="start-button profile-select" data-profile="pediatric">Pediatric</button>
+  </div>
+</div>
+
+
+<!-- 
+======================================================
+				CALCULATOR PAGE
+------------------------------------------------------
+		- Displays medication tables
+		- section auto-render by profile
+====================================================== 
+-->
+
+<div id="calculator-page" class="page-section">
+
+  <!-- Patient Weight Input -->
+  <div class="patient-weight">
+    Patient Weight (kg)<br>
+    <input type="number" id="weightInput" placeholder="(kg)">
+  </div>
+
+  <!-- SECTION CONTAINERS -->
+  <!-- Tables will be built dynamically inside each "tbody" -->
+
+  <div class="supportive-agents">
+    <div class="section-title">Supportive Agents</div>
+    <table>
+      <thead><tr></tr></thead>
+      <tbody id="supportive-body"></tbody>
+    </table>
+  </div>
+
+  <div class="induction-agents">
+    <div class="section-title">Induction Agents</div>
+    <table>
+      <thead><tr></tr></thead>
+      <tbody id="induction-body"></tbody>
+    </table>
+  </div>
+
+  <div class="paralytic-agents">
+    <div class="section-title">Paralytic Agents</div>
+    <table>
+      <thead><tr></tr></thead>
+      <tbody id="paralytic-body"></tbody>
+    </table>
+  </div>
+
+  <div class="pain-control">
+    <div class="section-title">Pain Control</div>
+    <table>
+      <thead><tr></tr></thead>
+      <tbody id="pain-body"></tbody>
+    </table>
+  </div>
+
+  <div class="sedation">
+    <div class="section-title">Sedation</div>
+    <table>
+      <thead><tr></tr></thead>
+      <tbody id="sedation-body"></tbody>
+    </table>
+  </div>
+
+  <div class="mechvent">
+    <div class="section-title">Mechanical Ventilation & Infusions</div>
+			<div class="section-subtitle">Bolus Medications</div>
+				<table>
+					<thead><tr></tr></thead>
+					<tbody id="vent-bolus-body"></tbody>
+				</table>
+			<div class="section-subtitle">Continuous Infusions</div>
+				<table>
+					<thead><tr></tr></thead>
+					<tbody id="vent-inf-body"></tbody>
+				</table>
+  </div>
+
+  <div style="text-align: center;">
+    <button class="start-button" onclick="goHome()">← Back to Start</button>
+  </div>
+
+</div>
+</div>
+
+<script>
+
+/* 
+======================================================
+   GLOBAL PROFILE STATE
+====================================================== 
+*/
+let currentProfile = null;
+
+/* 
+======================================================
+   MEDICATION REGISTRY
+------------------------------------------------------
+  - Central Configuration of calculator
+  - Defines:
+       • section
+       • concentration
+       • Units
+       • Profile-specific protocols
+       		- only adult, geriatric, and pediatric available
+       		- "doseRange" to be used if bolus medication, "infusionRate" used if a gtt
+       		- "absolute: true" will remove weigh based calculations
+       		- if mindose = maxdose only one value displays
+       		- "maxTotal" implements a hard stop max dose on weight based dosing and adds dose warning
+       		- "description" section used for guideline summary
+  - Add/Remove/Modify Medications in this section. 
+  - Medications appear in tables in the order they appear here. 
+------------------------------------------------------
+Example blank medication entry:
+
+MEDICATION NAME {
+	label: "only needed if display name should differ from registry name",
+	section: ["Which tables will this medication appear in"],
+	concentration: amount per mL,
+	unit: "reference for display values",
+	protocols: {
+		adult: { }
+	}
+}
+====================================================== 
+*/
+const MEDICATIONS = {
+
+  Epinephrine: {
+    section: ["supportive-body"],
+    concentration: 10,
+    unit: "mcg",
+    protocols: {
+      adult: { doseRange: {absolute: true, min: 5, max: 20 }, description: "5-20 mcg IV Q 2-5 min PRN." },
+      geriatric: { doseRange: {absolute: true, min: 5, max: 20 } },
+      pediatric: { doseRange: {min: 0.5, max: 1, maxTotal: 20 } },
+    }
+  },
+  
+  Atropine: {
+  	section: ["supportive-body"],
+  	concentration: 0.1, 
+  	unit: "mg", 
+  	protocols: {
+  		pediatric: { doseRange: { min: 0.02, max: 0.02, maxTotal: 2 }, description: "Consider for Peds who are bradycardic or who have a HR in the lower 25th percentile for their age" },
+  	}
+  },
+
+  Ketamine_RSI: {
+  	label: "Ketamine for RSI",
+    section: ["induction-body"],
+    concentration: 100,
+    unit: "mg",
+    protocols: {
+      adult: { doseRange: { min: 1.5, max: 1.5 }, description: "1.5 mg/kg; Contraindicated in patients for whom sympathomimetic effects could be detrimental"},
+      geriatric: { doseRange: { min: 1.5, max: 1.5 }, description: "1.5 mg/kg; Contraindicated in patients for whom sympathomimetic effects could be detrimental"},
+      pediatric: { doseRange: { min: 2, max: 2 }, description: "In children give over 20-30 seconds"},
+    }
+  },
+ 
+  Etomidate_RSI: {
+  	label: "Etomidate",
+  	section: ["induction-body"],
+  	concentration: 2,
+  	unit: "mg",
+  	protocols: {
+  		adult: { doseRange: {min: 0.2, max: 0.2, maxTotal: 20 }, description: "0.2 mg/kg IV (20 mg maximum)" },
+  		geriatric: { doseRange: {min: 0.2, max: 0.2, maxTotal: 20 }, description: "0.2 mg/kg IV (20 mg maximum)" },
+  		pediatric: { doseRange: {min: 0.2, max: 0.2, maxTotal: 20 }, description: "0.2 mg/kg IV (20 mg maximum)" },
+  	}
+  },
+
+  Ketamine_DSI: {
+  	label: "Ketamine for DSI",
+    section: ["induction-body"],
+    concentration: 100,
+    unit: "mg",
+    protocols: {
+      adult: { doseRange: { min: 1, max: 1 }, description: "1 mg/kg slow IV push; In apx 45 seconds patient will tolerate ventilation support, continue preoxygenation for 2-3 then intubate."},
+      geriatric: { doseRange: { min: 1, max: 1 }, description: "1 mg/kg slow IV push; In apx 45 seconds patient will tolerate ventilation support, continue preoxygenation for 2-3 then intubate." },
+      pediatric: { doseRange: { min: 1, max: 1 }, description: "1 mg/kg slow IV push; In apx 45 seconds patient will tolerate ventilation support, continue preoxygenation for 2-3 then intubate." },
+    }
+  },
+
+	Rocuronium: {
+		section: ["paralytic-body"],
+		concentration: 10,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { min: 1, max: 1 }, description: "1 mg/kg"},
+			geriatric: { doseRange: { min: 1, max: 1 }, description: "1 mg/kg"},
+			pediatric: { doseRange: { min: 1, max: 1 }, description: "1 mg/kg"},
+		}
+	},
+
+	Fentanyl_pain: {
+		label: "Fentanyl",
+		section: ["pain-body"],
+		concentration: 50,
+		unit: "mcg",
+		protocols: {
+			adult: { doseRange: { min: 1, max: 2, maxTotal: 100 }, description: "1–2 mcg/kg, max 100 mcg/dose, MR Q 20-30 min PRN" },			
+			pediatric: { doseRange: { min: 0.5, max: 1, maxTotal: 75 }, description: "0.5-1 mcg/kg IV over 2-3 minutes, max 75 mcg/dose, MR Q 30 minutes PRN"},
+		}
+	},
+	
+	Fentanyl_geriatric: {
+		label: "Fentanyl",
+		section: ["pain-body", "vent-bolus-body"],
+		concentration: 50,
+		unit: "mcg",
+		protocols: {
+			geriatric: { doseRange: { min: 0.5, max: 1, maxTotal: 100 }, description: "0.5-1 mcg/kg, max 100 mcg/dose, MR Q 30-60 min PRN" },
+		}
+	},
+
+	Morphine: {
+		section: ["pain-body"],
+		concentration: 10,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { absolute: true, min: 4, max: 4 }, description: "4 mg IV, MR Q 30-60 min PRN"},
+			geriatric: { doseRange: { absolute: true, min: 2, max: 2 }, description: "2 mg IV, MR in 15 min ONCE, then MR 2-4 mg Q 30-60 min PRN."},
+			pediatric: { doseRange: { min: 0.1, max: 0.1, maxTotal: 4 }, description: "0.1 mg IV, max 4 mg, MR Q 30-60 min PRN"},
+		}
+	},
+
+	Acetaminophen: {
+		section: ["pain-body"],
+		concentration: 1,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { absolute: true, min: 1000, max: 1000 }, description: "1 gm over 15 minutes, MR Q 6 hours PRN"},
+			geriatric: { doseRange: { absolute: true, min: 1000, max: 1000 }, description: "1 gm over 15 minutes, MR Q 6 hours PRN"},
+			pediatric: { doseRange: { min: 15, max: 15, maxTotal: 1000 }, description: "Peds <50 kg: 15 mg/kg, max of 1000 mg, MR Q 6 hours PRN"},
+		}
+	},
+
+	Ketamine_Pain: {
+		label: "Ketamine",
+		section: ["pain-body"],
+		concentration: 100,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { min: 0.1, max: 0.3 }, description: "0.1-0.3 mg/kg, MR Q 30-60 PRN"}, 
+			geriatric: { doseRange: { min: 0.1, max: 0.3 }, description: "0.1-0.3 mg/kg, MR Q 30-60 PRN, use with caution when combined with opioids as may produce profound respiratory depression"},
+			pediatric: { doseRange: { min: 0.1, max: 0.3, maxTotal: 25 }, description: "0.1-0.3 mg/kg, max 25 mg, MR Q 60 min PRN"},
+		}
+	},
+	
+	Dilaudid: {
+		section: ["pain-body"],
+		concentration: 1, 
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { absolute: true, min: 0.5, max: 1 }, description: "0.5-1 mg, MR Q 30 min PRN" },
+			geriatric: { doseRange: { absolute: true, min: 0.5, max: 0.5 }, description: "0.5 mg, use with caution when combined with other opioids or sedatives" },
+		}
+	},
+
+	Lorazepam: {
+		label: "Lorazepam (Ativan)",
+		section: ["sedation-body"],
+		concentration: 2,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { absolute: true, min: 1, max: 2 }, description: "1-2 mg over 2 min, MR Q 60 min PRN"},
+			geriatric: { doseRange: { absolute: true, min: 0.5, max: 0.5 }, description: "0.5 mg over 2 min, MR in 5-10 min ONCE, then MR 0.5-1 mg Q 60 min PRN"},
+			pediatric: { doseRange: { min: 0.05, max: 0.05, maxTotal: 1 }, description: "0.05 mg/kg over 2–3 minutes, max 1 mg, MR Q 60 min PRN"},
+		}
+	},
+
+	Midazolam: {
+		label: "Midazolam (Versed)",
+		section: ["sedation-body"],
+		concentration: 5,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { absolute: true, min: 1, max: 2 }, description: "1-2 mg, MR Q 3-5 min PRN"},
+			geriatric: { doseRange: { absolute: true, min: 0.5, max: 1 }, description: "0.5-1 mg, MR Q 3-5 min PRN"},
+			pediatric: { doseRange: { min: 0.05, max: 0.05, maxTotal: 2 }, description: "0.05 mg/kg over 2 min, MR Q 3-5 min PRN"},
+		}
+	},
+
+	Ketamine_sed: {
+		label: "Ketamine",
+		section: ["sedation-body"],
+		concentration: 100,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { min: 0.5, max: 1 }, description: "Give higher dose for procedural sedation and acute agitation. Give lower dose range for comfort, such as BiPAP. 0.5–1 mg/kg slow IVP, MR 0.5 mg/kg Q 5-10 min PRN"}, 
+			geriatric: { doseRange: { min: 0.5, max: 1 }, description: "Give higher dose for procedural sedation and acute agitation. Give lower dose range for comfort, such as BiPAP. 0.5–1 mg/kg slow IVP, MR 0.5 mg/kg Q 5-10 min PRN"},
+			pediatric: { doseRange: { min: 0.5, max: 1 }, description: "Give higher dose for procedural sedation and acute agitation. Give lower dose range for comfort, such as BiPAP. 0.5-1 mg/kg, MR Q 5 min PRN"},
+		}
+	},
+
+	Etomidate_sed: {
+		label: "Etomidate",
+		section: ["sedation-body"],
+		concentration: 2,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { min: 0.2, max: 0.2, maxTotal: 10 }, description: "0.2 mg/kg IV rapid, max 10 mg; Consider pre-treatment with low dose Fentanyl or midazolam"},
+			geriatric: { doseRange: { min: 0.2, max: 0.2, maxTotal: 10 }, description: "0.2 mg/kg IV rapid, max 10 mg; Consider pre-treatment with low dose Fentanyl or midazolam"},
+			pediatric:{ doseRange: { min: 0.2, max: 0.2, maxTotal: 10 }, description: "0.2 mg/kg IV rapid, max 10 mg; Consider pre-treatment with low dose Fentanyl or midazolam"},
+		}
+	},
+
+	Inapsine: {
+		label: "Inapsine (Droperidol)",
+		section: ["sedation-body"],
+		concentration: 2.5,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { absolute: true, min: 5, max: 5}, description: "Intramuscular Administration ONLY. 5 mg IM, MR ONCE after 5-10 min. If QT > 499 msec, do not administer"},
+			geriatric: { doseRange: { absolute: true, min: 5, max: 5}, description: "Intramuscular Administration ONLY. 5 mg IM, MR ONCE after 5-10 min. If QT > 499 msec, do not administer"},
+		}
+	},
+
+	Fentanyl_vent: {
+		label: "Fentanyl",
+		section: ["vent-bolus-body"],
+		concentration: 50,
+		unit: "mcg",
+		protocols: {
+			adult: { doseRange: { min: 1, max: 2 }, description: "1–2 mcg/kg, MR Q 20-30 min PRN" },			
+			pediatric: { doseRange: { min: 1, max: 2 }, description: "1-2 mcg/kg, MR Q 30 minutes PRN; Dilute in Normal Saline to decrease chance of chest wall rigidity"},
+		}
+	},
+
+	Lorazepam_vent: {
+		label: "Lorazepam (Ativan)",
+		section: ["vent-bolus-body"],
+		concentration: 2,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { absolute: true, min: 1, max: 2 }, description: "1-2 mg over 2 minutes, MR every hour PRN." },
+			geriatric: { doseRange: { absolute: true, min: 0.5, max: 1 }, description: "Small incremental doses of 0.5-1 mg, MR in 5-10 minutes PRN, thereafter MR 0.5-1 mg Q 60 min PRN" },
+			pediatric: {doseRange: { min: 0.05, max: 0.1, maxTotal: 2 }, description: "0.05–0.1 mg/kg over 2 min, max dose of 2 mg, MR in 5-10 minutes PRN, thereafter Q 60 min PRN"},
+		}
+	},
+
+	Midazolam_vent: {
+		label: "Midazolam (Versed)",
+		section: ["vent-bolus-body"],
+		concentration: 5,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { absolute: true, min: 1, max: 2 }, description: "1-2 mg, MR in 5-10 min PRN, thereafter Q 30 min PRN" },
+			geriatric: { doseRange: { absolute: true, min: 0.5, max: 1 }, description: "0.5-1 mg, MR in 5 – 10 min PRN, thereafter Q 30 min PRN" },
+			pediatric: { doseRange: { min: 0.05, max: 0.1, maxTotal: 2 }, description: "0.05-0.1 mg/kg, max dose 2 mg, MR in 5-10 min PRN, thereafter Q 30 min PRN" }, 
+		}
+	},
+
+	Ketamine_vent: {
+		label: "Ketamine",
+		section: ["vent-bolus-body"],
+		concentration: 100,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { min: 1, max: 2 }, description: "1-2 mg/kg, MR Q 30-60 min PRN. Avoid partially dissociated dose range (0.5-1 mg/kg)" },
+			geriatric: { doseRange: { min: 1, max: 2 }, description: "1-2 mg/kg, MR Q 30-60 min PRN. Avoid partially dissociated dose range (0.5-1 mg/kg)" },
+			pediatric: { doseRange: { min: 1, max: 2 }, description: "1-2 mg/kg, MR Q 30-60 min PRN" },
+		}
+	},
+
+	Propofol_load: {
+		label: "Propofol Loading Dose",
+		section: ["vent-bolus-body"],
+		concentration: 10,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { min: 0.5, max: 2 }, description: "Up to 2 mg/kg - Administer IV push until desired effect at a rate of 40 mg every 30 seconds" },
+			geriatric: { doseRange: { min: 0.5, max: 1 }, description: "Up to 1 mg/kg - Administer IV push until desired effect at a rate of 20 mg every 30 seconds" },
+		}
+	},
+	
+	Propofol_bolus: { 
+		label: "Propofol Bolus Dose",
+		section: ["vent-bolus-body"],
+		concentration: 10,
+		unit: "mg",
+		protocols: { 
+			adult: { doseRange: { absolute: true, min: 25, max: 50 }, description: "25-50 mg for breakthrough agitation, as well as to aid in titrating infusion" },
+			geriatric: { doseRange: { absolute: true, min: 10, max: 10 }, description: "10 mg for breakthrough agitation, as well as to aid in titrating infusion" },
+			pediatric: { doseRange: {  min: 0.5, max: 1 }, description: "0.5-1 mg/kg for breakthrough agitation, as well as to aid in titrating infusion" },
+		}
+	},
+	
+	Rocuronium_vent: {
+		label: "Rocuronium",
+		section: ["vent-bolus-body"],
+		concentration: 10,
+		unit: "mg",
+		protocols: {
+			adult: { doseRange: { min: 1, max: 1 }, description: "1 mg/kg, Repeat dose: 0.5 mg-kg IV Q 20-30 min PRN to maintain paralysis" },
+			geriatric: { doseRange: { min: 1, max: 1 }, description: "1 mg/kg, Repeat dose: 0.5 mg-kg IV Q 20-30 min PRN to maintain paralysis"},
+			pediatric: { doseRange: { min: 0.5, max: 0.5 }, description: "0.5 mg/kg, Repeat dose: 0.5 mg-kg IV Q 20-30 min PRN to maintain paralysis"},
+		}
+	},
+
+
+	Fentanyl_inf: {
+		label: "Fentanyl Infusion",
+		section: ["vent-inf-body"],
+		concentration: 10,
+		unit: "mcg",
+		protocols: {
+			adult: { infusionRate: { absolute: true, min: 25, max: 200 }, description: "Start at 25-50 mcg/hr. ± by 25 mcg/hr Q 5-10 min to target RASS" },
+			geriatric: { infusionRate: { absolute: true, min: 25, max: 200 }, description: "Start at 25-50 mcg/hr. ± by 25 mcg/hr Q 5-10 min to target RASS" },
+			pediatric: { infusionRate: { min: 1, max: 3 }, description: "Start at 1 mcg/kg/hr. Increase slowly Q 5-10 min to target RASS" },
+		}
+	},
+
+  Ketamine_inf: {
+  	label: "Ketamine Infusion",
+  	section: ["vent-inf-body"],
+  	concentration: 2,
+  	unit: "mg",
+  	protocols: {
+  		adult: { infusionRate: { min: 0.5, max: 1.5 }, description: "0.5 – 1 mg/kg bolus, then start infusion at 0.5 mg/kg/ hr; ± 0.5mg/kg/hr PRN" },
+  		geriatric: { infusionRate: { min: 0.5, max: 1.5 }, description: "0.5 – 1 mg/kg bolus, then start infusion at 0.5 mg/kg/ hr; ± 0.5mg/kg/hr PRN" },
+  		pediatric: { infusionRate: { min: 0.5, max: 1.2 }, description: "1 mg/kg bolus, then start infusion at 0.5 mg/kg/ hr; ± incrementally PRN" }
+  	}
+  },
+
+  Propofol_inf: {
+  	label: "Propofol Infusion",
+    section: ["vent-inf-body"],
+    concentration: 10000,
+    unit: "mcg",
+    protocols: { 
+    	adult: { infusionRate: { perMinute: true, min: 10, max: 75 }, description: "10-75 mcg/kg/min unless MD ordered. ± 5-10 mcg/kg/min Q 5-10 min to maintain sedation" },
+    	geriatric: { infusionRate: { perMinute: true, min: 10, max: 75 }, description: "10-75 mcg/kg/min unless MD ordered. ± 5-10 mcg/kg/min Q 5-10 min to maintain sedation" },
+    	pediatric: { infusionRate: { perMinute: true, min: 10, max: 75 }, description: "10-75 mcg/kg/min unless MD ordered. ± 5-10 mcg/kg/min Q 5-10 min to maintain sedation" },
+    }
+	},
+};
+
+/* 
+======================================================
+		PROFILE SELECTION HANDLER
+====================================================== 
+*/
+document.querySelectorAll(".profile-select")
+.forEach(btn => {
+  btn.onclick = () => {
+    currentProfile = btn.dataset.profile;
+    document.getElementById("start-page").style.display = "none";
+    document.getElementById("calculator-page").style.display = "block";
+    buildTables();
+  };
+});
+
+/* 
+======================================================
+		RETURN TO START PAGE
+====================================================== 
+*/
+function goHome() {
+	const calc = document.getElementById ("calculator-page");
+	
+	if (calc) calc.style.display="none";
+	
+	const start = document.getElementById("start-page");
+	if (start) start.style.display = "block";
+	
+	const weightInput = document.getElementById("weightInput");
+	if (weightInput) weightInput.value = "";
+	
+	clearAllOutputs();
+}
+
+/* 
+======================================================
+		VALIDATE MEDICATIONS
+====================================================== 
+*/
+function validateMedications() {
+  const required = ["section", "concentration", "unit", "protocols"];
+  Object.entries(MEDICATIONS).forEach(([name, med]) => {
+    required.forEach(field => {
+      if (med[field] === undefined) {
+        console.warn(`⚠️ MEDICATIONS["${name}"] missing: "${field}"`);
+      }
+    });
+    if (med.protocols) {
+      Object.entries(med.protocols).forEach(([profile, proto]) => {
+        if (!proto.doseRange && !proto.infusionRate) {
+          console.warn(`⚠️ MEDICATIONS["${name}"].protocols.${profile} has neither doseRange nor infusionRate`);
+        }
+      });
+    }
+  });
+}
+
+/* 
+======================================================
+		BUILD TABLES DYNAMICALLY
+------------------------------------------------------
+   - Detects which columns apply per section
+   - Builds headers dynamically
+   - Builds rows per medication
+====================================================== 
+*/
+function buildTables() {
+  validateMedications();
+  // Clear existing rows
+  document.querySelectorAll("tbody")
+    .forEach(t => t.innerHTML = "");
+
+  const sectionConfig = {};
+
+/* 
+------------------------------------------------
+		Determines column requirements per section
+------------------------------------------------ 
+*/
+
+  Object.entries(MEDICATIONS).forEach(([name, med]) => {
+
+    const protocol =
+      med.protocols[currentProfile] ||
+      med.protocols.standard;
+
+    if (!protocol) return;
+
+    // Loop through each section the med belongs to
+    med.section.forEach(sectionId => {
+
+      if (!sectionConfig[sectionId]) {
+        sectionConfig[sectionId] = {
+          hasBolus: false,
+          hasInfusion: false
+        };
+      }
+
+      if (protocol.doseRange)
+        sectionConfig[sectionId].hasBolus = true;
+
+      if (protocol.infusionRate)
+        sectionConfig[sectionId].hasInfusion = true;
+    });
+  });
+
+
+/* 
+------------------------------------------------
+		Build table rows per section
+------------------------------------------------ 
+*/
+
+  Object.entries(MEDICATIONS).forEach(([name, med]) => {
+
+    const protocol =
+      med.protocols[currentProfile] ||
+      med.protocols.standard;
+
+    if (!protocol) return;
+
+    med.section.forEach(sectionId => {
+
+      const config = sectionConfig[sectionId];
+      const tbody = document.getElementById(sectionId);
+
+      const row = document.createElement("tr");
+      row.innerHTML += `<td class="${name}-label">${med.label || name}</td>`;
+
+      if (config.hasBolus) {
+        row.innerHTML += protocol.doseRange
+          ? `<td class="${name}-dose">--</td><td class="${name}-vol">--</td>`
+          : `<td class="empty-cell"></td><td class="empty-cell"></td>`;
+      }
+
+      if (config.hasInfusion) {
+        row.innerHTML += protocol.infusionRate
+          ? `<td class="${name}-inf">--</td><td class="${name}-mlhr">--</td>`
+					: `<td class="empty-cell"></td><td class="empty-cell"></td>`;
+      }
+
+      tbody.appendChild(row);
+      
+      if (protocol && protocol.description) {
+      	const descRow = document.createElement("tr");
+      	const totalCols = 1 + (config.hasBolus ? 2 : 0) + (config.hasInfusion ? 2 : 0);
+      	const td = document.createElement("td");
+      	
+      	td.colSpan = totalCols;
+      	td.textContent = protocol.description;
+      	td.style.textAlign = "center";
+      	td.style.fontSize = "12px";
+      	
+      	descRow.appendChild(td);
+      	tbody.appendChild(descRow);
+      	if (protocol.infusionRate) {
+					const rate = protocol.infusionRate;
+					const doseUnit = rate.absolute
+						? `${med.unit}/hr`
+						: rate.perMinute
+							? `${med.unit}/kg/min`
+							: `${med.unit}/kg/hr`;
+	
+					const verifyRow = document.createElement("tr");
+					verifyRow.className = "verify-row";
+	
+					let cells = `<td>Verify Pump Rate</td>`;
+					if (config.hasBolus)
+						cells += `<td class="empty-cell"></td><td class="empty-cell"></td>`;
+					cells += `<td><input type="number" class="verify-input" id="verify-${name}" placeholder="${doseUnit}"></td>`;
+					cells += `<td id="verify-out-${name}">--</td>`;
+	
+					verifyRow.innerHTML = cells;
+					tbody.appendChild(verifyRow);
+	
+					document.getElementById(`verify-${name}`)
+						.addEventListener("input", () => calculateVerify(name));
+				}
+      }
+    });
+  });
+
+/* 
+------------------------------------------------
+		Build dynamic headers per section
+------------------------------------------------ 
+*/
+
+  Object.entries(sectionConfig)
+    .forEach(([sectionId, config]) => {
+
+      const table =
+        document.getElementById(sectionId)
+          .closest("table");
+
+      const thead =
+        table.querySelector("thead tr");
+
+      thead.innerHTML = "<th>Medication</th>";
+
+      if (config.hasBolus)
+        thead.innerHTML += "<th>Dose</th><th>Volume</th>";
+
+      if (config.hasInfusion)
+        thead.innerHTML += "<th>Infusion</th><th>mL/hr</th>";
+    });
+}
+
+/* 
+======================================================
+		FORMAT DOSE FUNCTION
+====================================================== 
+*/
+function formatDose(num) {
+  return Number(num.toFixed(2)).toString();
+}
+
+/* 
+======================================================
+		CALCULATION ENGINE 
+				Profile Max Weights defined here
+				Pump Rate verification
+				Calculation engine
+====================================================== 
+*/
+document.getElementById("weightInput")
+.addEventListener("input", calculateAll);
+/* 
+======================================================
+        PROFILE MAXIMUM WEIGHTS
+====================================================== 
+*/
+const MAX_WEIGHT = {
+  adult: 300,
+  geriatric: 200,
+  pediatric: 95,
+};
+
+/* 
+======================================================
+        PUMP RATE VERIFICATION
+====================================================== 
+*/
+function calculateVerify(name) {
+  const med = MEDICATIONS[name];
+  const protocol = med.protocols[currentProfile] || med.protocols.standard;
+  if (!protocol || !protocol.infusionRate) return;
+
+  const input = document.getElementById(`verify-${name}`);
+  const output = document.getElementById(`verify-out-${name}`);
+  if (!input || !output) return;
+
+  const dose = parseFloat(input.value);
+  if (!dose || dose <= 0) {
+    output.textContent = "--";
+    return;
+  }
+
+  const rate = protocol.infusionRate;
+  const weight = parseFloat(document.getElementById("weightInput").value) || 0;
+
+  let mlHr;
+  if (rate.absolute) {
+    mlHr = dose / med.concentration;
+  } else if (rate.perMinute) {
+    mlHr = (dose * weight * 60) / med.concentration;
+  } else {
+    mlHr = (dose * weight) / med.concentration;
+  }
+
+  output.textContent = `${formatDose(mlHr)} mL/hr`;
+}
+
+/* 
+======================================================
+        CALCULATION ENGINE
+====================================================== 
+*/
+function calculateAll() {
+
+  const weight = parseFloat(document.getElementById("weightInput").value);
+
+  if (!weight || weight <= 0) {
+    clearAllOutputs();
+    return;
+  }
+
+  const maxWeight = MAX_WEIGHT[currentProfile];
+  if (weight > maxWeight) {
+		alert(`Please verify patient weight — ${weight} kg exceeds the ${currentProfile} profile maximum of ${maxWeight} kg.`);
+    document.getElementById("weightInput").value = "";
+    clearAllOutputs();
+    return;
+  }
+
+  Object.entries(MEDICATIONS)
+  .forEach(([name, med]) => {
+
+    const protocol =
+      med.protocols[currentProfile] ||
+      med.protocols.standard;
+
+    if (!protocol) return;
+
+/* ----- Bolus Medications ----- */
+    if (protocol.doseRange) {
+    	const dr = protocol.doseRange;
+				let minDose = dr.min;
+				let maxDose = dr.max;
+				
+				if (dr.absolute) {
+					minDose = dr.min;
+					maxDose = dr.max;
+				}
+				else {
+					minDose = weight * dr.min;
+					maxDose = weight * dr.max;
+				}
+			
+			let capped = false;
+				if (typeof dr.maxTotal === "number") {
+					if (minDose > dr.maxTotal) { minDose = dr.maxTotal; capped = true; }
+					if (maxDose > dr.maxTotal) { maxDose = dr.maxTotal; capped = true; }
+				}
+	
+				const baseLabel = med.label || name;
+				updateHTML(`${name}-label`, capped
+        ? `${baseLabel} <span style="color:red; font-weight:bold;"><span style="font-size:0.65em;">⚠️</span> Max Dose <span style="font-size:0.65em;">⚠️</span></span>`
+        : baseLabel);
+        			
+			if (minDose === maxDose) {
+				update(`${name}-dose`,
+					`${formatDose(minDose)} ${med.unit}`);
+				
+				update(`${name}-vol`,
+					`${formatDose(minDose/med.concentration)} mL`);
+			}
+			else {
+				update(`${name}-dose`,
+					`${formatDose(minDose)} – ${formatDose(maxDose)} ${med.unit}`);
+	
+				update(`${name}-vol`,
+					`${formatDose(minDose/med.concentration)} – ${formatDose(maxDose/med.concentration)} mL`);
+    	}
+		}
+/* ----- Infusion (single or range) ----- */
+    if (protocol.infusionRate) {
+      const rate = protocol.infusionRate;
+      	let minDose = rate.min;
+      	let maxDose = rate.max;
+      	
+      	if (!rate.absolute) {
+      		minDose = weight * rate.min;
+      		maxDose = weight * rate.max;
+      	}
+      	
+				const scalar = rate.perMinute ? 60 : 1;
+				const minDoseHr = rate.absolute ? minDose : minDose * scalar;
+				const maxDoseHr = rate.absolute ? maxDose : maxDose * scalar;
+
+				const doseUnit = rate.perMinute ? `${med.unit}/min` : `${med.unit}/hr`;
+
+				update(`${name}-inf`,
+					`${formatDose(minDose)} – ${formatDose(maxDose)} ${doseUnit}`);
+				
+				update(`${name}-mlhr`,
+					`${formatDose(minDoseHr/med.concentration)} – ${formatDose(maxDoseHr/med.concentration)} mL/hr`);
+		}
+  });
+	Object.keys(MEDICATIONS).forEach(name => {
+		const input = document.getElementById(`verify-${name}`);
+		if (input && input.value) calculateVerify(name);
+	});
+}
+
+/* 
+======================================================
+		CLEAR OUTPUTS
+====================================================== 
+*/
+function clearAllOutputs() {
+	Object.keys(MEDICATIONS)
+    .forEach(name => {
+      const med = MEDICATIONS[name];
+			updateHTML(`${name}-label`, med.label || name);      
+			update(`${name}-dose`, "--");
+      update(`${name}-vol`, "--");
+      update(`${name}-inf`, "--");
+      update(`${name}-mlhr`, "--");
+      const verifyInput = document.getElementById(`verify-${name}`);
+      if (verifyInput) verifyInput.value = "";
+      const verifyOut = document.getElementById(`verify-out-${name}`);
+      if (verifyOut) verifyOut.textContent = "--";
+    });}
+
+/* 
+======================================================
+		DOM UPDATE HELPER
+====================================================== 
+*/
+
+function update(cls, val) {
+	const els = document.getElementsByClassName(cls);
+	for (let i = 0; i < els.length; i++) {els[i].textContent = val;}
+}
+
+function updateHTML(cls, val) {
+  const els = document.getElementsByClassName(cls);
+  for (let i = 0; i < els.length; i++) { els[i].innerHTML = val; }
+}
+
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js')
+        .then(reg => console.log('[SW] Registered:', reg.scope))
+        .catch(err => console.error('[SW] Registration failed:', err));
+    });
+  }
+</script>
+
+</body>
+</html>
